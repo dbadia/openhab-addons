@@ -58,5 +58,5 @@ public interface ProtocolMapper {
      * @return object containing the new state as received from the Power Manager. Returns null if the status update
      *         from the Power Manager is not supported by this binding
      */
-    public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdate(String data);
+    public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdateIfSupported(String data);
 }

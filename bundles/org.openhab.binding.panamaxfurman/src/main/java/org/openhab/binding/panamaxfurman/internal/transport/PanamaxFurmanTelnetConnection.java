@@ -31,7 +31,8 @@ import org.slf4j.LoggerFactory;
  */
 @NonNullByDefault
 public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection {
-    private static final int TIMEOUT_MILLIS = 1000;
+    private static final int CONNECT_TIMEOUT_MILLIS = 2_000;
+    private static final int INFINITE_TIMEOUT = 0;
 
     private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanTelnetConnection.class);
 
@@ -51,69 +52,80 @@ public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection
      * {@inheritDoc}
      */
     @Override
-    protected synchronized void openConnection() throws IOException {
-        logger.debug("Connecting to {}:{}", address, port);
+    protected void openConnection() throws IOException {
+        synchronized (ioMutex) {
+            logger.debug("Connecting to {}:{}", address, port);
 
-        Socket socket = new Socket();
-        socket.connect(new InetSocketAddress(address, port), TIMEOUT_MILLIS * 2);
-        socket.setKeepAlive(true);
-        socket.setSoTimeout(TIMEOUT_MILLIS);
+            Socket socket = new Socket();
+            socket.connect(new InetSocketAddress(address, port), CONNECT_TIMEOUT_MILLIS);
+            socket.setKeepAlive(true);
+            // Block forever on reads
+            socket.setSoTimeout(INFINITE_TIMEOUT);
 
-        try {
-            this.in = socket.getInputStream();
-            this.out = socket.getOutputStream();
-        } catch (IOException e) {
-            Util.closeQuietly(socket);
+            try {
+                this.in = socket.getInputStream();
+                this.out = socket.getOutputStream();
+                this.telnetSocket = socket;
+                logger.debug("Connected to {}", getConnectionName());
+            } catch (IOException e) {
+                // should any errors occur, clean everything up
+                closeConnectionAndStreams();
+                throw e;
+            }
         }
-
-        this.telnetSocket = socket;
-        logger.debug("Connected to {}", getConnectionName());
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public synchronized boolean isConnected() {
-        return this.telnetSocket != null && this.in != null && this.out != null;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public synchronized void close() {
-        super.close();
-        Util.closeQuietly(in);
-        in = null;
-        Util.closeQuietly(out);
-        out = null;
-        Util.closeQuietly(telnetSocket);
-        telnetSocket = null;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    protected synchronized InputStream getInputStream() throws IOException {
-        InputStream is = this.in; // Local variable required to avoid @Nullable mismatch error
-        if (is == null) {
-            throw new IllegalStateException("getInputStream() called but we are not connected");
+    public boolean isConnected() {
+        synchronized (ioMutex) {
+            return this.telnetSocket != null && this.in != null && this.out != null;
         }
-        return is;
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    protected synchronized OutputStream getOutputStream() throws IOException {
-        OutputStream os = this.out; // Local variable required to avoid @Nullable mismatch error
-        if (os == null) {
-            throw new IllegalStateException("getOutputStream() called but we are not connected");
+    public void closeConnectionAndStreams() {
+        synchronized (ioMutex) {
+            Util.closeQuietly(in);
+            in = null;
+            Util.closeQuietly(out);
+            out = null;
+            Util.closeQuietly(telnetSocket);
+            telnetSocket = null;
         }
-        return os;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected InputStream getInputStream() throws IOException {
+        synchronized (ioMutex) {
+            InputStream is = this.in; // Local variable required to avoid @Nullable mismatch error
+            if (is == null) {
+                throw new IllegalStateException("getInputStream() called but we are not connected");
+            }
+            return is;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected OutputStream getOutputStream() throws IOException {
+        synchronized (ioMutex) {
+            OutputStream os = this.out; // Local variable required to avoid @Nullable mismatch error
+            if (os == null) {
+                throw new IllegalStateException("getOutputStream() called but we are not connected");
+            }
+            return os;
+        }
     }
 
     /**

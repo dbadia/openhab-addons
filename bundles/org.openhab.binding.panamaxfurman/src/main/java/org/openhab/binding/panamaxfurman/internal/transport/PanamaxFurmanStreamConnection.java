@@ -22,13 +22,14 @@ import java.io.OutputStreamWriter;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.panamaxfurman.internal.AbstractPanamaxFurmanHandler;
+import org.openhab.binding.panamaxfurman.internal.PanamaxFurmanAbstractHandler;
 import org.openhab.binding.panamaxfurman.internal.protocol.PowerManagerChannel;
 import org.openhab.binding.panamaxfurman.internal.protocol.ProtocolMapper;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionEvent;
@@ -55,11 +56,14 @@ import org.slf4j.LoggerFactory;
 public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConnection {
     private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanStreamConnection.class);
 
-    private final List<PanamaxFurmanUpdateListener> updateListeners = new ArrayList<>();
-    private final List<PanamaxFurmanDisconnectionListener> disconnectionListeners = new ArrayList<>();
+    private final List<PanamaxFurmanUpdateListener> updateListeners = Collections.synchronizedList(new ArrayList<>());
+    private final List<PanamaxFurmanDisconnectionListener> disconnectionListeners = Collections
+            .synchronizedList(new ArrayList<>());
 
+    protected final Object ioMutex = new Object();
     private final ProtocolMapper protocolMapper;
 
+    private volatile boolean stopReader = false;
     private @Nullable InputStreamReaderThread inputStreamReaderThread;
     private @Nullable BufferedWriter writer;
 
@@ -87,9 +91,7 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
      */
     @Override
     public void addUpdateListener(PanamaxFurmanUpdateListener listener) {
-        synchronized (updateListeners) {
-            updateListeners.add(listener);
-        }
+        updateListeners.add(listener);
     }
 
     /**
@@ -97,9 +99,7 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
      */
     @Override
     public void addDisconnectionListener(PanamaxFurmanDisconnectionListener listener) {
-        synchronized (disconnectionListeners) {
-            disconnectionListeners.add(listener);
-        }
+        disconnectionListeners.add(listener);
     }
 
     /**
@@ -107,33 +107,22 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
      */
     @Override
     public boolean connect() {
-        if (!isConnected()) {
-            try {
-                openConnection();
+        synchronized (ioMutex) {
+            if (!isConnected()) {
+                try {
+                    openConnection();
 
-                inputStreamReaderThread = new InputStreamReaderThread(getInputStream());
-                inputStreamReaderThread.start();
+                    stopReader = false;
+                    inputStreamReaderThread = new InputStreamReaderThread(getInputStream());
+                    inputStreamReaderThread.start();
 
-                this.writer = new BufferedWriter(new OutputStreamWriter(getOutputStream(), StandardCharsets.US_ASCII));
-            } catch (IOException ioException) {
-                logger.debug("Can't connect to {}. Cause: {}", getConnectionName(), ioException.getMessage());
+                    this.writer = new BufferedWriter(
+                            new OutputStreamWriter(getOutputStream(), StandardCharsets.US_ASCII));
+                } catch (IOException ioException) {
+                    logger.debug("Can't connect to {}. Cause: {}", getConnectionName(), ioException.getMessage());
+                }
             }
-        }
-        return isConnected();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @SuppressWarnings("null")
-    public void close() {
-        if (inputStreamReaderThread != null) {
-            try {
-                inputStreamReaderThread.stopReader();
-            } finally {
-                inputStreamReaderThread = null;
-            }
+            return isConnected();
         }
     }
 
@@ -142,7 +131,7 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
      */
     @Override
     public boolean sendQuery(String channelString) {
-        Integer outletNumber = AbstractPanamaxFurmanHandler.getOutletFromChannelUID(channelString);
+        Integer outletNumber = PanamaxFurmanAbstractHandler.getOutletFromChannelUID(channelString);
         PowerManagerChannel channel = PowerManagerChannel.from(channelString);
         String testToTransmitToThing = protocolMapper.buildQueryString(channel, outletNumber);
         return sendRequestToDevice(testToTransmitToThing);
@@ -154,7 +143,7 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
     @Override
     public boolean sendUpdateCommand(ChannelUID channelUID, Command command) {
         String channelString = channelUID.getId();
-        Integer outletNumber = AbstractPanamaxFurmanHandler.getOutletFromChannelUID(channelString);
+        Integer outletNumber = PanamaxFurmanAbstractHandler.getOutletFromChannelUID(channelString);
         PowerManagerChannel channel = PowerManagerChannel.from(channelString);
         if (!channel.getStateClass().isInstance(command)) {
             logger.error("Update command {} NOT sent:  it expected State of class {} but was passed {}", channel,
@@ -171,29 +160,50 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
         if (textToSend == null) {
             return true;
         }
-        String command = textToSend;
         boolean isSent = false;
-        if (connect()) {
-            try {
-                writer.write(command + "\r");
-                writer.flush();
-                isSent = true;
-                logger.debug("Chars sent to Power Manager @{}: {}", getConnectionName(), command);
-            } catch (IOException e) {
-                onIOError(e);
+        synchronized (ioMutex) {
+            String command = textToSend;
+            if (connect()) {
+                try {
+                    writer.write(command + "\r");
+                    writer.flush();
+                    isSent = true;
+                    logger.debug("Chars sent to Power Manager @{}: {}", getConnectionName(), command);
+                } catch (IOException e) {
+                    onIOError(e);
+                }
             }
         }
-
         return isSent;
     }
 
     private void onIOError(Exception e) {
-        logger.warn("BlueBOLT @{} is disconnected.", getConnectionName(), e);
-        close();
-        PanamaxFurmanDisconnectionEvent event = new PanamaxFurmanDisconnectionEvent(PanamaxFurmanStreamConnection.this,
-                e);
-        for (PanamaxFurmanDisconnectionListener disconnectionListener : disconnectionListeners) {
-            disconnectionListener.onDisconnection(event);
+        synchronized (ioMutex) {
+            logger.warn("BlueBOLT @{} is disconnected.", getConnectionName(), e);
+            close();
+            PanamaxFurmanDisconnectionEvent event = new PanamaxFurmanDisconnectionEvent(
+                    PanamaxFurmanStreamConnection.this, e);
+            disconnectionListeners.stream().forEach(dl -> dl.onDisconnection(event));
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @SuppressWarnings("null")
+    public void close() {
+        synchronized (ioMutex) {
+            stopReader = true;
+            // This will close the socket which should unblock the call in InputStreamReaderThread.readLine()
+            closeConnectionAndStreams();
+            if (inputStreamReaderThread != null) {
+                try {
+                    inputStreamReaderThread.close();
+                } finally {
+                    inputStreamReaderThread = null;
+                }
+            }
         }
     }
 
@@ -205,7 +215,7 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
      */
     private class InputStreamReaderThread extends Thread {
         private BufferedReader bufferedReader;
-        private volatile boolean stopReader;
+
         /**
          * This latch is used to block the stop method until the reader is really stopped.
          */
@@ -228,45 +238,50 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
                 while (!stopReader && !Thread.currentThread().isInterrupted()) {
                     String receivedData = null;
                     try {
+                        // Blocks forever until data is received so DO NOT synchronize
                         receivedData = bufferedReader.readLine();
                     } catch (SocketTimeoutException e) {
-                        // Do nothing. Just happen to allow the thread to check if it has to stop.
+                        logger.debug("@{} SocketTimeoutException while trying to read data, retrying.  detail: {}",
+                                getConnectionName(), e.getMessage());
+                        // Let the while loop try again
                     }
 
                     if (receivedData != null) {
                         logger.debug("Data received from BlueBOLT @{}: {}", getConnectionName(), receivedData);
-                        PanamaxFurmanStatusUpdateEvent event = protocolMapper.parseUpdate(receivedData);
+                        @Nullable
+                        PanamaxFurmanStatusUpdateEvent event = protocolMapper.parseUpdateIfSupported(receivedData);
                         if (event != null) {
-                            synchronized (updateListeners) {
-                                for (PanamaxFurmanUpdateListener updateListener : updateListeners) {
-                                    updateListener.statusUpdateReceived(event);
-                                }
+                            synchronized (ioMutex) {
+                                updateListeners.stream().forEach(ul -> ul.statusUpdateReceived(event));
                             }
                         }
                     }
                 }
             } catch (IOException e) {
-                onIOError(e);
+                logger.debug("Caught error during socket read: {}", e.getMessage());
+                if (!stopReader) {
+                    onIOError(e);
+                }
+            } finally {
+                // Notify the stopReader method caller that the reader is stopped.
+                this.stopLatch.countDown();
+                Util.closeQuietly(bufferedReader);
             }
-
-            // Notify the stopReader method caller that the reader is stopped.
-            this.stopLatch.countDown();
+            logger.debug("InputStreamReaderThread thread exiting");
         }
 
-        /**
-         * Stop this reader. Block until the reader is really stopped.
-         */
-        public void stopReader() {
-            this.stopReader = true;
+        private void close() {
             try {
-                this.stopLatch.await(1, TimeUnit.SECONDS);
-                logger.debug("Stream reader thread stopped");
+                // This needs to return quickly so keep the timeout short
+                boolean stopped = this.stopLatch.await(500, TimeUnit.MILLISECONDS);
+                if (!stopped) {
+                    logger.debug("Timed out waiting for InputStreamReaderThread to stop");
+                }
             } catch (InterruptedException e) {
-                // The timeout is just here for safety and to be sure that the call to this method will not
-                // block the caller indefinitely.
-                logger.warn("Timed out waiting for stopLatch on reader");
+                logger.debug("Timed out waiting for InputStreamReaderThread to stop");
+            } finally {
+                Util.closeQuietly(bufferedReader);
             }
-            Util.closeQuietly(writer);
         }
     }
 }

@@ -54,12 +54,12 @@ public interface PanamaxFurmanConnection {
     public void close();
 
     /**
-     * Send a query to the Power Manager
+     * Send a query to the Power Manager for the current state of an OH channel
      */
     public boolean sendQuery(String channelString);
 
     /**
-     * Send a query to the Power Manager
+     * Send a query to the Power Manager for the current state of an OH channel
      */
     public default boolean sendQuery(ChannelUID channelUID) {
         return sendQuery(channelUID.getId());
@@ -74,4 +74,9 @@ public interface PanamaxFurmanConnection {
      * @return the name of this connection
      */
     public String getConnectionName();
+
+    /**
+     * Close the connection and all associated resources
+     */
+    public void closeConnectionAndStreams();
 }

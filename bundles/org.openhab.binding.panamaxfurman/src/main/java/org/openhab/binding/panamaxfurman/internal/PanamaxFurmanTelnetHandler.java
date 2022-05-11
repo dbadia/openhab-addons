@@ -25,7 +25,7 @@ import org.openhab.core.thing.binding.ThingHandler;
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public class PanamaxFurmanTelnetHandler extends AbstractPanamaxFurmanHandler implements ThingHandler {
+public class PanamaxFurmanTelnetHandler extends PanamaxFurmanAbstractHandler implements ThingHandler {
 
     public PanamaxFurmanTelnetHandler(Thing thing) {
         super(thing);

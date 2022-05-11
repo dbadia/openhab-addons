@@ -19,7 +19,7 @@ import java.util.regex.Matcher;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.panamaxfurman.internal.AbstractPanamaxFurmanHandler;
+import org.openhab.binding.panamaxfurman.internal.PanamaxFurmanAbstractHandler;
 import org.openhab.binding.panamaxfurman.internal.PanamaxFurmanConstants;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.StringType;
@@ -57,7 +57,7 @@ public enum PowerManagerChannel {
             return getChannelName();
         }
         if (isOutletSpecific()) {
-            return AbstractPanamaxFurmanHandler.getChannelUID(channelName, outletNumber);
+            return PanamaxFurmanAbstractHandler.getChannelUID(channelName, outletNumber);
         } else {
             logger.warn("{} was called with outlet #{} but is not outlet specific", this, outletNumber);
             return channelName;

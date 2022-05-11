@@ -20,8 +20,9 @@ public class ManualTest {
             connection.addUpdateListener(event -> System.out.println("received " + event));
             System.out.println("connected=" + connected);
             if (connected) {
-                connection.sendRequestToDevice("?OUTLETSTAT");
-                Thread.sleep(TimeUnit.SECONDS.toMillis(30));
+                // connection.sendRequestToDevice("?OUTLETSTAT");
+                connection.sendRequestToDevice("?ID");
+                Thread.sleep(TimeUnit.SECONDS.toMillis(5));
             }
         } catch (Exception e) {
             e.printStackTrace();

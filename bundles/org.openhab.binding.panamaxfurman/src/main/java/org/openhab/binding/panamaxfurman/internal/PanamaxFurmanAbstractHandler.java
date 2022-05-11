@@ -39,12 +39,12 @@ import org.slf4j.LoggerFactory;
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public abstract class AbstractPanamaxFurmanHandler extends BaseThingHandler
+public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
         implements PanamaxFurmanUpdateListener, PanamaxFurmanDisconnectionListener {
 
     private final PanamaxFurmanConnection connection;
 
-    public AbstractPanamaxFurmanHandler(Thing thing) {
+    public PanamaxFurmanAbstractHandler(Thing thing) {
         super(thing);
         this.connection = createConnection(getConfig());
 
@@ -104,7 +104,8 @@ public abstract class AbstractPanamaxFurmanHandler extends BaseThingHandler
 
         // If the command is supported and has not been sent, the device is Offline
         if (supportedChannel && !transmissionSent) {
-            onDisconnection();
+            onDisconnection(new PanamaxFurmanDisconnectionEvent(connection, new Exception())); // TODO: don't call this
+                                                                                               // right?
         }
     }
 
@@ -124,28 +125,30 @@ public abstract class AbstractPanamaxFurmanHandler extends BaseThingHandler
      */
     @Override
     public void onDisconnection(PanamaxFurmanDisconnectionEvent event) {
-        onDisconnection();
+        onDisconnection(event.getCause());
     }
 
     /**
      * Process the AVR disconnection.
      */
-    private void onDisconnection() {
-        updateStatus(ThingStatus.OFFLINE);
+    private void onDisconnection(@Nullable Throwable cause) {
+        String message = null;
+        if (cause != null) {
+            message = cause.getMessage();
+        }
+        updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, message);
     }
 
-    // TODO: delete
-    // @Override
-    // public void dispose() {
-    // if (connector != null) {
-    // connector.dispose();
-    // connector = null;
-    // }
-    // cancelRetry();
-    // super.dispose();
-    // }
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void dispose() {
+        connection.closeConnectionAndStreams();
+        super.dispose();
+    }
 
-    // TODO: delete
+    // TODO: keep?
     // @Override
     // public void stateChanged(String channelID, State state) {
     // logger.debug("Received state {} for channelID {}", state, channelID);
@@ -189,11 +192,12 @@ public abstract class AbstractPanamaxFurmanHandler extends BaseThingHandler
             try {
                 outletNumber = Integer.valueOf(matcher.group(1));
             } catch (NumberFormatException e) {
-                LoggerFactory.getLogger(AbstractPanamaxFurmanHandler.class)
-                        .warn("Caught exception trying to parse outlet number from '" + channelString + "'", e);
+                LoggerFactory.getLogger(PanamaxFurmanAbstractHandler.class).warn(
+                        "Caught exception trying to parse outlet number from '" + channelString + "' {}",
+                        e.getMessage());
             }
             if (outletNumber == null) {
-                LoggerFactory.getLogger(AbstractPanamaxFurmanHandler.class)
+                LoggerFactory.getLogger(PanamaxFurmanAbstractHandler.class)
                         .warn("Could not parse outlet number from '" + channelString + "'");
             }
         }

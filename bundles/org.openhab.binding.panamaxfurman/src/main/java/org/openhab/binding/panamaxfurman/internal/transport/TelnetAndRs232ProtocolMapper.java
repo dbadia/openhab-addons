@@ -99,7 +99,7 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
      * {@inheritDoc}
      */
     @Override
-    public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdate(String data) {
+    public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdateIfSupported(String data) {
         if (RECEIVE_INVALID_PARAMETER.equals(data)) {
             logger.error("Received INVALID_PARAMETER from device, recent commands sent are: {}",
                     recentRequestCommandList);
