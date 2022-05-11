@@ -14,16 +14,14 @@ package org.openhab.binding.panamaxfurman.internal.protocol.event;
 
 import java.util.EventListener;
 
-import org.eclipse.jdt.annotation.NonNull;
+import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
- * To receive status updates from BlueBOLT device.
+ * To receive status updates from Power Manager device.
  *
- * Based on the Pioneer AVR binding by Antoine Besnard and Rainer Ostendorf
- *
- * @author Antoine Besnard - Initial contribution // TODO: replace this guy with my name after closing other project
+ * @author Dave Badia - Initial contribution
  */
+@NonNullByDefault
 public interface PanamaxFurmanUpdateListener extends EventListener {
-
-    public void statusUpdateReceived(@NonNull PanamaxFurmanStatusUpdateEvent event);
+    public void statusUpdateReceived(PanamaxFurmanStatusUpdateEvent event);
 }

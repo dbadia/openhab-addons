@@ -12,6 +12,7 @@
  */
 package org.openhab.binding.panamaxfurman.internal.protocol.event;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.binding.panamaxfurman.internal.transport.PanamaxFurmanConnection;
 
 /**
@@ -19,6 +20,7 @@ import org.openhab.binding.panamaxfurman.internal.transport.PanamaxFurmanConnect
  *
  * @author Antoine Besnard - Initial contribution
  */
+@NonNullByDefault
 public class PanamaxFurmanDisconnectionEvent {
 
     private PanamaxFurmanConnection connection;

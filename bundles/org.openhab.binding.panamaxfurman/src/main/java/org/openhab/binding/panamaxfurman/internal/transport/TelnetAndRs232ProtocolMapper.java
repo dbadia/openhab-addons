@@ -1,3 +1,16 @@
+/**
+ * Copyright (c) 2022-2022 Contributors to the openHAB project
+ *
+ * See the NOTICE file(s) distributed with this work for additional
+ * information.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0
+ *
+ * SPDX-License-Identifier: EPL-2.0
+ */
+
 package org.openhab.binding.panamaxfurman.internal.transport;
 
 import java.util.Objects;
@@ -13,6 +26,12 @@ import org.openhab.core.types.State;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Exception thrown when an unsupported command type is sent to a channel.
+ *
+ * @author Dave Badia- Initial contribution
+ *
+ */
 @NonNullByDefault
 public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
     private static final Logger logger = LoggerFactory.getLogger(TelnetAndRs232ProtocolMapper.class);
@@ -28,6 +47,9 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
     private long lastIdRequestSentAt = 0;
     private boolean wasLastBrand = false;
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public @Nullable String buildQueryString(PowerManagerChannel channel, @Nullable Integer outletNumber) {
         String commandToReturn;
@@ -52,6 +74,9 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
         return commandToReturn;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public @Nullable String buildUpdateString(PowerManagerChannel channel, @Nullable Integer outletNumber,
             State stateToSet) {
@@ -70,6 +95,9 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
         return commandToReturn;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdate(String data) {
         if (RECEIVE_INVALID_PARAMETER.equals(data)) {
@@ -110,7 +138,6 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
             brandToSet = "Furman";
         }
         return new PanamaxFurmanStatusUpdateEvent(PowerManagerChannel.BRAND, null, new StringType(brandToSet));
-
     }
 
     private StringType stripDollar(String data) {

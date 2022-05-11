@@ -12,11 +12,15 @@
  */
 package org.openhab.binding.panamaxfurman.internal.util;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+
 /**
  *
  * @author Dave Badia - Initial contribution
  *
  */
+@NonNullByDefault
+// TODO: delete?
 public class PanamaxFurmanConnectionException extends RuntimeException {
     private static final long serialVersionUID = -6108263397945184877L;
 

@@ -30,10 +30,10 @@ import org.slf4j.LoggerFactory;
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public class TelnetPanamaxFurmanConnection extends StreamPanamaxFurmanConnection {
+public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection {
     private static final int TIMEOUT_MILLIS = 1000;
 
-    private final Logger logger = LoggerFactory.getLogger(TelnetPanamaxFurmanConnection.class);
+    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanTelnetConnection.class);
 
     private final String address;
     private final int port;
@@ -42,13 +42,16 @@ public class TelnetPanamaxFurmanConnection extends StreamPanamaxFurmanConnection
     private @Nullable InputStream in;
     private @Nullable OutputStream out;
 
-    public TelnetPanamaxFurmanConnection(String address, int port) {
+    public PanamaxFurmanTelnetConnection(String address, int port) {
         this.address = address;
         this.port = port;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    protected void openConnection() throws IOException {
+    protected synchronized void openConnection() throws IOException {
         logger.debug("Connecting to {}:{}", address, port);
 
         Socket socket = new Socket();
@@ -67,13 +70,19 @@ public class TelnetPanamaxFurmanConnection extends StreamPanamaxFurmanConnection
         logger.debug("Connected to {}", getConnectionName());
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public boolean isConnected() {
-        return this.telnetSocket != null;
+    public synchronized boolean isConnected() {
+        return this.telnetSocket != null && this.in != null && this.out != null;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public void close() {
+    public synchronized void close() {
         super.close();
         Util.closeQuietly(in);
         in = null;
@@ -83,18 +92,35 @@ public class TelnetPanamaxFurmanConnection extends StreamPanamaxFurmanConnection
         telnetSocket = null;
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected synchronized InputStream getInputStream() throws IOException {
+        InputStream is = this.in; // Local variable required to avoid @Nullable mismatch error
+        if (is == null) {
+            throw new IllegalStateException("getInputStream() called but we are not connected");
+        }
+        return is;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected synchronized OutputStream getOutputStream() throws IOException {
+        OutputStream os = this.out; // Local variable required to avoid @Nullable mismatch error
+        if (os == null) {
+            throw new IllegalStateException("getOutputStream() called but we are not connected");
+        }
+        return os;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getConnectionName() {
         return address;
-    }
-
-    @Override
-    protected @Nullable InputStream getInputStream() throws IOException {
-        return this.in;
-    }
-
-    @Override
-    protected @Nullable OutputStream getOutputStream() throws IOException {
-        return this.out;
     }
 }

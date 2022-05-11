@@ -12,13 +12,14 @@
  */
 package org.openhab.binding.panamaxfurman.internal.protocol.event;
 
-import org.eclipse.jdt.annotation.NonNull;
+import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
  * A listener which is notified when an AVR is disconnected.
  *
  * @author Antoine Besnard - Initial contribution
  */
+@NonNullByDefault
 public interface PanamaxFurmanDisconnectionListener {
 
     /**
@@ -26,5 +27,5 @@ public interface PanamaxFurmanDisconnectionListener {
      *
      * @param event
      */
-    public void onDisconnection(@NonNull PanamaxFurmanDisconnectionEvent event);
+    public void onDisconnection(PanamaxFurmanDisconnectionEvent event);
 }

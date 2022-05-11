@@ -12,41 +12,44 @@
  */
 package org.openhab.binding.panamaxfurman.internal.transport;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionListener;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanUpdateListener;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.types.Command;
 
 /**
- * Represent a connection to a remote Pioneer AVR.
+ * Represent a connection to a remote Power Manager
  *
- * @author Antoine Besnard - Initial contribution
- * @author Leroy Foerster - Listening Mode, Playing Listening Mode
+ * @author Dave Badia - Initial contribution
  */
+@NonNullByDefault
 public interface PanamaxFurmanConnection {
 
     /**
-     * Add an update listener. It is notified when an update is received from the AVR.
+     * Add an update listener.
      */
     public void addUpdateListener(PanamaxFurmanUpdateListener listener);
 
     /**
-     * Add a disconnection listener. It is notified when the AVR is disconnected.
+     * Add a disconnection listener
      */
     public void addDisconnectionListener(PanamaxFurmanDisconnectionListener listener);
 
     /**
-     * Connect to the receiver. Return true if the connection has succeeded or if already connected.
+     * Attempts to connect to the Power Manager if it is not connected
+     *
+     * @return true if the connection was successful or if it is already connected.
      */
     public boolean connect();
 
     /**
-     * Return true if this manager is connected to the AVR.
+     * @return true if there is a currently an active connection to the Power Manager
      */
     public boolean isConnected();
 
     /**
-     * Closes the connection.
+     * Closes the connection and all associated resources
      */
     public void close();
 
@@ -55,17 +58,20 @@ public interface PanamaxFurmanConnection {
      */
     public boolean sendQuery(String channelString);
 
+    /**
+     * Send a query to the Power Manager
+     */
     public default boolean sendQuery(ChannelUID channelUID) {
         return sendQuery(channelUID.getId());
     }
 
     /**
-     * Send a power command to the BlueBOLT device based on the openHAB command
+     * Send an update command to the Power Manager based on the openHAB command
      */
     public boolean sendUpdateCommand(ChannelUID channelUID, Command command);
 
     /**
-     * Return the connection name
+     * @return the name of this connection
      */
     public String getConnectionName();
 

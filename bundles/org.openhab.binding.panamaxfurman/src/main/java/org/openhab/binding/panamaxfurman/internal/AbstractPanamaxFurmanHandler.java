@@ -30,7 +30,6 @@ import org.openhab.core.thing.binding.BaseThingHandler;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
 import org.openhab.core.types.State;
-import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -42,7 +41,6 @@ import org.slf4j.LoggerFactory;
 @NonNullByDefault
 public abstract class AbstractPanamaxFurmanHandler extends BaseThingHandler
         implements PanamaxFurmanUpdateListener, PanamaxFurmanDisconnectionListener {
-    private final Logger logger = LoggerFactory.getLogger(AbstractPanamaxFurmanHandler.class);
 
     private final PanamaxFurmanConnection connection;
 

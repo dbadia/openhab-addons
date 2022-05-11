@@ -18,8 +18,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.core.thing.ThingTypeUID;
 
 /**
- * The {@link PanamaxFurmanBindingConstants} class defines common constants, which are
- * used across the whole binding.
+ * Defines common constants, which are used across the whole binding.
  *
  * @author Dave Badia - Initial contribution
  */
@@ -29,7 +28,7 @@ public class PanamaxFurmanConstants {
     private static final String BINDING_ID = "bluebolt";
 
     // List of all Thing Type UIDs
-    public static final ThingTypeUID TELNET_BB_THING_TYPE = new ThingTypeUID(BINDING_ID, "telnetBb");
+    public static final ThingTypeUID TELNET_PM_THING_TYPE = new ThingTypeUID(BINDING_ID, "telnetPM");
 
     public static final String PARAMETER_HOST = "address";
     public static final String PARAMETER_TELNET_PORT = "telnetPort";

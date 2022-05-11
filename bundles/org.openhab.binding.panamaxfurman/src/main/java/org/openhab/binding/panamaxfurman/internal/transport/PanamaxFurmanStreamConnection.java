@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.panamaxfurman.internal.AbstractPanamaxFurmanHandler;
 import org.openhab.binding.panamaxfurman.internal.protocol.PowerManagerChannel;
 import org.openhab.binding.panamaxfurman.internal.protocol.ProtocolMapper;
@@ -41,56 +43,48 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * Wraps the communication to Panamax/Furman Power Manager devices using input/output streams that support asynchronous
+ * updates from the Power Manager without polling (telnet, RS232, etc).
  *
- * A class that wraps the communication to Pioneer AVR devices by using Input/Ouptut streams.
- *
- * see {@link http ://www.pioneerelectronics.com/StaticFiles/PUSA/Files/Home%20Custom %20Install/VSX-1120-K-RS232.PDF}
+ * see {@link http://resources.corebrands.com/products/M4315-PRO/pdf_M4315-PRO_manual.pdf}
  * for the protocol specs
  *
- * Based on the Onkyo binding by Pauli Anttila and others.
- *
- * @author Antoine Besnard - Initial contribution
- * @author Rainer Ostendorf - Initial contribution
- * @author Leroy Foerster - Listening Mode, Playing Listening Mode
+ * @author Dave Badia - Initial contribution
  */
-public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConnection {
-    private final Logger logger = LoggerFactory.getLogger(StreamPanamaxFurmanConnection.class);
-
-    private final ProtocolMapper protocolMapper;
+@NonNullByDefault
+public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConnection {
+    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanStreamConnection.class);
 
     private final List<PanamaxFurmanUpdateListener> updateListeners = new ArrayList<>();
     private final List<PanamaxFurmanDisconnectionListener> disconnectionListeners = new ArrayList<>();
 
-    private InputStreamReaderThread inputStreamReaderThread;
-    private BufferedWriter writer;
+    private final ProtocolMapper protocolMapper;
 
-    public StreamPanamaxFurmanConnection() {
+    private @Nullable InputStreamReaderThread inputStreamReaderThread;
+    private @Nullable BufferedWriter writer;
+
+    public PanamaxFurmanStreamConnection() {
         this.protocolMapper = new TelnetAndRs232ProtocolMapper();
     }
 
     /**
-     * Open the connection to the AVR.
-     *
-     * @throws IOException
+     * Open the connection to the Power Manager.
      */
     protected abstract void openConnection() throws IOException;
 
     /**
-     * Return the inputStream to read responses.
-     *
-     * @return
-     * @throws IOException
+     * @return the stream to receive updates from the Power Manager.
      */
     protected abstract InputStream getInputStream() throws IOException;
 
     /**
-     * Return the outputStream to send commands.
-     *
-     * @return
-     * @throws IOException
+     * @return the stream to send commands to the Power Manager.
      */
     protected abstract OutputStream getOutputStream() throws IOException;
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void addUpdateListener(PanamaxFurmanUpdateListener listener) {
         synchronized (updateListeners) {
@@ -98,6 +92,9 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void addDisconnectionListener(PanamaxFurmanDisconnectionListener listener) {
         synchronized (disconnectionListeners) {
@@ -105,6 +102,9 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean connect() {
         if (!isConnected()) {
@@ -112,11 +112,9 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
                 openConnection();
 
                 inputStreamReaderThread = new InputStreamReaderThread(getInputStream());
-                // Start the inputStream reader thread
                 inputStreamReaderThread.start();
 
-                // Get Output stream
-                writer = new BufferedWriter(new OutputStreamWriter(getOutputStream(), StandardCharsets.US_ASCII));
+                this.writer = new BufferedWriter(new OutputStreamWriter(getOutputStream(), StandardCharsets.US_ASCII));
             } catch (IOException ioException) {
                 logger.debug("Can't connect to {}. Cause: {}", getConnectionName(), ioException.getMessage());
             }
@@ -124,7 +122,11 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
         return isConnected();
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
+    @SuppressWarnings("null")
     public void close() {
         if (inputStreamReaderThread != null) {
             try {
@@ -136,8 +138,8 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
     }
 
     /**
-     * Send a query to the Power Manager. It does not wait for a reply.
-     **/
+     * {@inheritDoc}
+     */
     @Override
     public boolean sendQuery(String channelString) {
         Integer outletNumber = AbstractPanamaxFurmanHandler.getOutletFromChannelUID(channelString);
@@ -146,6 +148,9 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
         return sendRequestToDevice(testToTransmitToThing);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean sendUpdateCommand(ChannelUID channelUID, Command command) {
         String channelString = channelUID.getId();
@@ -161,7 +166,11 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
         return sendRequestToDevice(testToTransmitToThing);
     }
 
-    public boolean sendRequestToDevice(String textToSend) {
+    @SuppressWarnings("null")
+    public boolean sendRequestToDevice(@Nullable String textToSend) {
+        if (textToSend == null) {
+            return true;
+        }
         String command = textToSend;
         boolean isSent = false;
         if (connect()) {
@@ -181,7 +190,7 @@ public abstract class StreamPanamaxFurmanConnection implements PanamaxFurmanConn
     private void onIOError(Exception e) {
         logger.warn("BlueBOLT @{} is disconnected.", getConnectionName(), e);
         close();
-        PanamaxFurmanDisconnectionEvent event = new PanamaxFurmanDisconnectionEvent(StreamPanamaxFurmanConnection.this,
+        PanamaxFurmanDisconnectionEvent event = new PanamaxFurmanDisconnectionEvent(PanamaxFurmanStreamConnection.this,
                 e);
         for (PanamaxFurmanDisconnectionListener disconnectionListener : disconnectionListeners) {
             disconnectionListener.onDisconnection(event);

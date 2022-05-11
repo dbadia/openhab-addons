@@ -12,8 +12,9 @@
  */
 package org.openhab.binding.panamaxfurman.internal;
 
+import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.binding.panamaxfurman.internal.transport.PanamaxFurmanConnection;
-import org.openhab.binding.panamaxfurman.internal.transport.TelnetPanamaxFurmanConnection;
+import org.openhab.binding.panamaxfurman.internal.transport.PanamaxFurmanTelnetConnection;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.binding.ThingHandler;
@@ -23,6 +24,7 @@ import org.openhab.core.thing.binding.ThingHandler;
  *
  * @author Dave Badia - Initial contribution
  */
+@NonNullByDefault
 public class PanamaxFurmanTelnetHandler extends AbstractPanamaxFurmanHandler implements ThingHandler {
 
     public PanamaxFurmanTelnetHandler(Thing thing) {
@@ -32,6 +34,6 @@ public class PanamaxFurmanTelnetHandler extends AbstractPanamaxFurmanHandler imp
     @Override
     protected PanamaxFurmanConnection createConnection(Configuration genericConfig) {
         PanamaxFurmanTelnetConfiguration config = genericConfig.as(PanamaxFurmanTelnetConfiguration.class);
-        return new TelnetPanamaxFurmanConnection(config.getAddress(), config.getPort());
+        return new PanamaxFurmanTelnetConnection(config.getAddress(), config.getPort());
     }
 }

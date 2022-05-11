@@ -12,7 +12,7 @@
  */
 package org.openhab.binding.panamaxfurman.internal;
 
-import static org.openhab.binding.panamaxfurman.internal.PanamaxFurmanConstants.TELNET_BB_THING_TYPE;
+import static org.openhab.binding.panamaxfurman.internal.PanamaxFurmanConstants.TELNET_PM_THING_TYPE;
 
 import java.util.Set;
 
@@ -35,7 +35,7 @@ import org.osgi.service.component.annotations.Component;
 @Component(configurationPid = "binding.bluebolt", service = ThingHandlerFactory.class)
 public class PanamaxFurmanHandlerFactory extends BaseThingHandlerFactory {
 
-    private static final Set<ThingTypeUID> SUPPORTED_THING_TYPES_UIDS = Set.of(TELNET_BB_THING_TYPE);
+    private static final Set<ThingTypeUID> SUPPORTED_THING_TYPES_UIDS = Set.of(TELNET_PM_THING_TYPE);
 
     @Override
     public boolean supportsThingType(ThingTypeUID thingTypeUID) {
@@ -46,8 +46,8 @@ public class PanamaxFurmanHandlerFactory extends BaseThingHandlerFactory {
     protected @Nullable ThingHandler createHandler(Thing thing) {
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
 
-        if (TELNET_BB_THING_TYPE.equals(thingTypeUID)) {
-            return new TelnetPanamaxFurmanHandler(thing);
+        if (TELNET_PM_THING_TYPE.equals(thingTypeUID)) {
+            return new PanamaxFurmanTelnetHandler(thing);
         }
 
         return null;
