@@ -1,0 +1,31 @@
+package org.openhab.binding.panamaxfurman.internal.protocol;
+
+import java.util.concurrent.TimeUnit;
+
+import org.openhab.binding.panamaxfurman.internal.transport.TelnetPanamaxFurmanConnection;
+import org.slf4j.LoggerFactory;
+
+public class ManualTest {
+
+    public static void main(String[] args) {
+        System.setProperty(org.slf4j.impl.SimpleLogger.DEFAULT_LOG_LEVEL_KEY, "DEBUG");
+        LoggerFactory.getLogger("");
+
+        TelnetPanamaxFurmanConnection connection = new TelnetPanamaxFurmanConnection("192.168.4.145", 23);
+        try {
+            boolean connected = connection.connect();
+            connection.addUpdateListener(event -> System.out.println("received " + event));
+            System.out.println("connected=" + connected);
+            if (connected) {
+                boolean commandSent = connection.sendRequestToDevice("?OUTLETSTAT");
+                Thread.sleep(TimeUnit.SECONDS.toMillis(30));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            System.out.println("Done");
+            connection.close();
+        }
+    }
+
+}

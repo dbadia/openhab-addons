@@ -1,0 +1,110 @@
+package org.openhab.binding.panamaxfurman.internal.protocol;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+
+import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.binding.panamaxfurman.internal.AbstractPanamaxFurmanHandler;
+import org.openhab.binding.panamaxfurman.internal.PanamaxFurmanConstants;
+import org.openhab.core.library.types.OnOffType;
+import org.openhab.core.library.types.StringType;
+import org.openhab.core.thing.ChannelUID;
+import org.openhab.core.types.State;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+@NonNullByDefault
+public enum PowerManagerChannel {
+    BRAND("powerManagerInfo#brandInfo", StringType.class, false, true),
+    MODEL("powerManagerInfo#modelInfo", StringType.class, false, true),
+    FIRMWARE("powerManagerInfo#firmwareVersionInfo", StringType.class, false, true),
+    POWER("power", OnOffType.class, true, false),;
+
+    private final static Logger logger = LoggerFactory.getLogger(PowerManagerChannel.class);
+
+    private final static Map<String, PowerManagerChannel> CHANNEL_STRING_TO_ENUM_TABLE = new ConcurrentHashMap<>();
+
+    private final String channelName;
+    private final Class<? extends State> stateClass;
+    private final boolean outletSpecific;
+    private final boolean readOnly;
+
+    private PowerManagerChannel(String channelName, Class<? extends State> stateClass, boolean outletSpecific,
+            boolean readOnly) {
+        this.channelName = channelName;
+        this.stateClass = stateClass;
+        this.outletSpecific = outletSpecific;
+        this.readOnly = readOnly;
+    }
+
+    public String getChannelName(@Nullable Integer outletNumber) {
+        if (outletNumber == null) {
+            return getChannelName();
+        }
+        if (isOutletSpecific()) {
+            return AbstractPanamaxFurmanHandler.getChannelUID(channelName, outletNumber);
+        } else {
+            logger.warn("{} was called with outlet #{} but is not outlet specific", this, outletNumber);
+            return channelName;
+        }
+    }
+
+    public String getChannelName() {
+        if (isOutletSpecific()) {
+            throw new IllegalStateException(this.name() + " was called without an outlet # but is outlet specific");
+        }
+        return channelName;
+    }
+
+    public Class<? extends State> getStateClass() {
+        return stateClass;
+    }
+
+    public @Nullable State buildState(String stateValueParam) {
+        String stateValue = stateValueParam.trim();
+        if (OnOffType.class.equals(getStateClass())) {
+            return OnOffType.from(stateValue);
+        } else {
+            logger.error("Don't know how to map state class {}, returning null", stateClass);
+            return null;
+        }
+    }
+
+    public boolean isOutletSpecific() {
+        return outletSpecific;
+    }
+
+    public boolean isReadOnly() {
+        return readOnly;
+    }
+
+    public static PowerManagerChannel from(ChannelUID channelUID) {
+        return from(channelUID.getId());
+    }
+
+    public static PowerManagerChannel from(String channelString) {
+        initLookupTable();
+        Matcher matcher = PanamaxFurmanConstants.GROUP_CHANNEL_OUTLET_PATTERN.matcher(channelString);
+        boolean channelHasOutlet = matcher.find();
+        String toFind = channelString;
+        if (channelHasOutlet) {
+            toFind = channelString.substring(channelString.indexOf('#') + 1);
+        }
+        PowerManagerChannel channel = CHANNEL_STRING_TO_ENUM_TABLE.get(toFind);
+        if (channel == null) {
+            throw new IllegalArgumentException("Could not map channelString " + channelString + " by searching for "
+                    + toFind + " from cache table: " + CHANNEL_STRING_TO_ENUM_TABLE.keySet());
+        }
+        return channel;
+    }
+
+    private static void initLookupTable() {
+        if (CHANNEL_STRING_TO_ENUM_TABLE.isEmpty()) {
+            Arrays.stream(PowerManagerChannel.values())
+                    .forEach(pmc -> CHANNEL_STRING_TO_ENUM_TABLE.put(pmc.channelName, pmc));
+        }
+    }
+}
