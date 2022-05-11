@@ -59,5 +59,4 @@ public interface ProtocolMapper {
      *         from the Power Manager is not supported by this binding
      */
     public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdate(String data);
-
 }

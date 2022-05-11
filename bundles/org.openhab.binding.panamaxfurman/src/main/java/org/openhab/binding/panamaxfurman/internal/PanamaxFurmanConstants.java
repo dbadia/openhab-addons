@@ -43,5 +43,4 @@ public class PanamaxFurmanConstants {
     public static final String GROUP_CHANNEL_PATTERN = "outlet%s#%s";
     public static final Pattern GROUP_CHANNEL_OUTLET_PATTERN = Pattern
             .compile("outlet([1-" + MAX_DEVICE_OUTLET_COUNT + "])#.*");
-
 }

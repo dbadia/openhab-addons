@@ -173,5 +173,4 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
         }
         return null;
     }
-
 }

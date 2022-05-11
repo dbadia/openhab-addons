@@ -59,5 +59,4 @@ public class PanamaxFurmanStatusUpdateEvent {
         buf.append(" ").append(state);
         return buf.toString();
     }
-
 }

@@ -74,5 +74,4 @@ public interface PanamaxFurmanConnection {
      * @return the name of this connection
      */
     public String getConnectionName();
-
 }

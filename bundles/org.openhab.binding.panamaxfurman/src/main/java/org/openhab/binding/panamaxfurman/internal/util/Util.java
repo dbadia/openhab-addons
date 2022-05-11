@@ -37,5 +37,4 @@ public class Util {
             LoggerFactory.getLogger(Util.class).warn("Got exception during close of {}", closeable.getClass(), e);
         }
     }
-
 }

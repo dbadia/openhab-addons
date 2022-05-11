@@ -44,5 +44,4 @@ public class PanamaxFurmanTelnetConfiguration {
     public void setPort(int port) {
         this.port = port;
     }
-
 }
