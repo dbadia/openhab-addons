@@ -13,8 +13,8 @@
 package org.openhab.binding.panamaxfurman.internal.transport;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionListener;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanUpdateListener;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectivityListener;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedListener;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.types.Command;
 
@@ -29,12 +29,12 @@ public interface PanamaxFurmanConnection {
     /**
      * Add an update listener.
      */
-    public void addUpdateListener(PanamaxFurmanUpdateListener listener);
+    public void addConnectivityListener(PanamaxFurmanConnectivityListener listener);
 
     /**
      * Add a disconnection listener
      */
-    public void addDisconnectionListener(PanamaxFurmanDisconnectionListener listener);
+    public void addInformationReceivedListener(PanamaxFurmanInformationReceivedListener listener);
 
     /**
      * Attempts to connect to the Power Manager if it is not connected

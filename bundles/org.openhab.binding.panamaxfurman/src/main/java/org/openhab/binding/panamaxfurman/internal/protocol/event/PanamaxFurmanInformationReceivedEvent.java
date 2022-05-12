@@ -23,12 +23,12 @@ import org.openhab.core.types.State;
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public class PanamaxFurmanStatusUpdateEvent {
+public class PanamaxFurmanInformationReceivedEvent {
     private final PowerManagerChannel channel;
     private final @Nullable Integer outletNumber;
     private final @Nullable State state;
 
-    public PanamaxFurmanStatusUpdateEvent(PowerManagerChannel channel, @Nullable Integer outletNumber,
+    public PanamaxFurmanInformationReceivedEvent(PowerManagerChannel channel, @Nullable Integer outletNumber,
             @Nullable State state) {
         super();
         this.channel = channel;

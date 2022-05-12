@@ -17,7 +17,7 @@ public class ManualTest {
         PanamaxFurmanTelnetConnection connection = new PanamaxFurmanTelnetConnection("192.168.4.145", 23);
         try {
             boolean connected = connection.connect();
-            connection.addUpdateListener(event -> System.out.println("received " + event));
+            connection.addInformationReceivedListener(event -> System.out.println("received " + event));
             System.out.println("connected=" + connected);
             if (connected) {
                 // connection.sendRequestToDevice("?OUTLETSTAT");
