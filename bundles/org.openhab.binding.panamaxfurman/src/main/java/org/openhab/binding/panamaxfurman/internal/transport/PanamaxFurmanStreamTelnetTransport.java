@@ -69,17 +69,14 @@ public class PanamaxFurmanStreamTelnetTransport extends PanamaxFurmanStreamTrans
                 logger.debug("Connected to {}", getConnectionName());
             } catch (IOException e) {
                 // should any errors occur, clean everything up
-                closeConnectionAndStreams();
+                shutdown();
                 throw e;
             }
         }
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public boolean isConnected() {
+    protected boolean isConnected() {
         synchronized (ioMutex) {
             return this.telnetSocket != null && this.in != null && this.out != null;
         }
@@ -89,7 +86,7 @@ public class PanamaxFurmanStreamTelnetTransport extends PanamaxFurmanStreamTrans
      * {@inheritDoc}
      */
     @Override
-    public void closeConnectionAndStreams() {
+    protected void closeConnectionAndStreams() {
         synchronized (ioMutex) {
             Util.closeQuietly(in);
             in = null;

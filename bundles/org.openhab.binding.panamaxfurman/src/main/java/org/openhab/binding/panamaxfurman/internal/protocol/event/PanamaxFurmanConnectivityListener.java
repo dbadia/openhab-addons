@@ -27,4 +27,5 @@ public interface PanamaxFurmanConnectivityListener {
      *
      */
     public void onEvent(PanamaxFurmanConnectivityEvent event);
+
 }

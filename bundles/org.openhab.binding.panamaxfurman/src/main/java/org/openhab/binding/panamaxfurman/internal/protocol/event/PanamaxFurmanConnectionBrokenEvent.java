@@ -31,4 +31,9 @@ public class PanamaxFurmanConnectionBrokenEvent implements PanamaxFurmanConnecti
     public @Nullable String getErrorDetail() {
         return errorDetail;
     }
+
+    @Override
+    public String toString() {
+        return "PanamaxFurmanConnectionBrokenEvent " + errorDetail;
+    }
 }

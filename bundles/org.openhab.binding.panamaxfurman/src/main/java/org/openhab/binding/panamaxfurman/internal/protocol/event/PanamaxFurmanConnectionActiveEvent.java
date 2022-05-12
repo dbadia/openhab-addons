@@ -15,10 +15,15 @@ package org.openhab.binding.panamaxfurman.internal.protocol.event;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
- * Event fired when the connection to the Power Conditioner is established.
+ * Event fired when the connection to the Power Conditioner appears to be functional.
  *
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public class PanamaxFurmanConnectionEstablishedEvent implements PanamaxFurmanConnectivityEvent {
+public class PanamaxFurmanConnectionActiveEvent implements PanamaxFurmanConnectivityEvent {
+
+    @Override
+    public String toString() {
+        return "PanamaxFurmanConnectionActiveEvent";
+    }
 }

@@ -17,7 +17,7 @@ import java.util.regex.Matcher;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectionBrokenEvent;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectionEstablishedEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectionActiveEvent;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectivityEvent;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectivityListener;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedEvent;
@@ -66,7 +66,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
         scheduler.execute(() -> {
             // If the power query request has not been sent, the connection to the
             // PM has failed. So update its status to OFFLINE.
-            if (!transport.sendQuery("outlet1#power")) {
+            if (!transport.requestStatusOf("outlet1#power")) {
                 updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR); // TODO: exception and add
                                                                                           // detail and debug stack vs
                                                                                           // warn
@@ -75,7 +75,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
                 updateStatus(ThingStatus.ONLINE);
                 // Then send a power query for the rest of the outlets
                 for (int i = 2; i < PanamaxFurmanConstants.MAX_DEVICE_OUTLET_COUNT; i++) {
-                    transport.sendQuery("outlet" + i + "#power");
+                    transport.requestStatusOf("outlet" + i + "#power");
                 }
             }
         });
@@ -100,7 +100,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
                                          // (channelUID.getId().contains(POWER_CHANNEL)) {
         if (supportedChannel) {
             if (command == RefreshType.REFRESH) {
-                transmissionSent = transport.sendQuery(channelUID);
+                transmissionSent = transport.requestStatusOf(channelUID);
             } else {
                 transmissionSent = transport.sendUpdateCommand(channelUID, command);
             }
@@ -117,7 +117,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
      */
     @Override
     public void onEvent(PanamaxFurmanConnectivityEvent event) { // TODO: onConnectivityEvent
-        if (event instanceof PanamaxFurmanConnectionEstablishedEvent) {
+        if (event instanceof PanamaxFurmanConnectionActiveEvent) {
             updateStatus(ThingStatus.ONLINE);
         } else if (event instanceof PanamaxFurmanConnectionBrokenEvent) {
             String errorDetail = ((PanamaxFurmanConnectionBrokenEvent) event).getErrorDetail();
@@ -143,7 +143,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
      */
     @Override
     public void dispose() {
-        transport.closeConnectionAndStreams();
+        transport.shutdown();
         super.dispose();
     }
 

@@ -44,7 +44,7 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
     private static final String RECEIVE_POWER = "$OUTLET";
 
     private EvictingQueue<PowerManagerChannel, String> recentRequestCommandList = new EvictingQueue<>(5);
-    private long lastIdRequestSentAt = 0;
+    private volatile long lastIdRequestSentAt = 0;
     private boolean wasLastBrand = false;
 
     /**
@@ -105,8 +105,10 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
                     recentRequestCommandList);
             return null;
         } else if (data.equals(RECEIVE_BRAND_PANAMAX) || data.equals(RECEIVE_BRAND_FURMAN)) {
+            long elapsed = System.currentTimeMillis() - lastIdRequestSentAt;
             if (System.currentTimeMillis() - lastIdRequestSentAt > 500) {
-                logger.warn("Received spontaneous brand message, strange.  Assuming firmware is next");
+                logger.warn("Received spontaneous brand message, strange.  Assuming firmware is next. elapsed={}",
+                        elapsed);
             }
             wasLastBrand = true;
             return handleBrand(data);

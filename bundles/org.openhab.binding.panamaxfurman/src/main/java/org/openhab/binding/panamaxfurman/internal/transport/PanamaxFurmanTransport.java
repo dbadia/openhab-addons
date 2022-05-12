@@ -19,7 +19,7 @@ import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.types.Command;
 
 /**
- * Represent a connection to a remote Power Manager
+ * Represents a connection mechanism (transport) to a remote Power Conditioner device.
  *
  * @author Dave Badia - Initial contribution
  */
@@ -27,42 +27,30 @@ import org.openhab.core.types.Command;
 public interface PanamaxFurmanTransport {
 
     /**
-     * Add an update listener.
+     * Add a listener which will be notified when connectivity is established or broken to the Power Conditioner.
      */
     public void addConnectivityListener(PanamaxFurmanConnectivityListener listener);
 
     /**
-     * Add a disconnection listener
+     * Add a listener which will be notified when an information message is received ("pushed") from the Power
+     * Conditioner.
      */
     public void addInformationReceivedListener(PanamaxFurmanInformationReceivedListener listener);
 
     /**
-     * Attempts to connect to the Power Manager if it is not connected
+     * Send a query to the Power Conditioner, requesting the current state of the given OH channel
      *
-     * @return true if the connection was successful or if it is already connected.
+     * @return true if the request was able to be sent
      */
-    public boolean connect();
+    public boolean requestStatusOf(String channelString);
 
     /**
-     * @return true if there is a currently an active connection to the Power Manager
+     * Send a query to the Power Conditioner, requesting the current state of the given OH channel
+     *
+     * @return true if the request was able to be sent
      */
-    public boolean isConnected();
-
-    /**
-     * Closes the connection and all associated resources
-     */
-    public void close();
-
-    /**
-     * Send a query to the Power Manager for the current state of an OH channel
-     */
-    public boolean sendQuery(String channelString);
-
-    /**
-     * Send a query to the Power Manager for the current state of an OH channel
-     */
-    public default boolean sendQuery(ChannelUID channelUID) {
-        return sendQuery(channelUID.getId());
+    public default boolean requestStatusOf(ChannelUID channelUID) {
+        return requestStatusOf(channelUID.getId());
     }
 
     /**
@@ -76,7 +64,8 @@ public interface PanamaxFurmanTransport {
     public String getConnectionName();
 
     /**
-     * Close the connection and all associated resources
+     * Close the connection transport and all associated resources
      */
-    public void closeConnectionAndStreams();
+    public void shutdown();
+
 }
