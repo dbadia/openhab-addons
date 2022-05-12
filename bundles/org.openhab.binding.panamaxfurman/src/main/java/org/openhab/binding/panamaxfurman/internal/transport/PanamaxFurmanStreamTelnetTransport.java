@@ -30,11 +30,11 @@ import org.slf4j.LoggerFactory;
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection {
+public class PanamaxFurmanStreamTelnetTransport extends PanamaxFurmanStreamTransport {
     private static final int CONNECT_TIMEOUT_MILLIS = 2_000;
     private static final int INFINITE_TIMEOUT = 0;
 
-    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanTelnetConnection.class);
+    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanStreamTelnetTransport.class);
 
     private final String address;
     private final int port;
@@ -43,7 +43,7 @@ public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection
     private @Nullable InputStream in;
     private @Nullable OutputStream out;
 
-    public PanamaxFurmanTelnetConnection(String address, int port) {
+    public PanamaxFurmanStreamTelnetTransport(String address, int port) {
         this.address = address;
         this.port = port;
     }

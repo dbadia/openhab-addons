@@ -24,7 +24,7 @@ import org.openhab.core.types.Command;
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public interface PanamaxFurmanConnection {
+public interface PanamaxFurmanTransport {
 
     /**
      * Add an update listener.

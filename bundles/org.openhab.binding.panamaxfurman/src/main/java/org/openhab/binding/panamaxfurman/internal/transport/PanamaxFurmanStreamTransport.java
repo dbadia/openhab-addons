@@ -44,17 +44,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Wraps the communication to Panamax/Furman Power Manager devices using input/output streams that support asynchronous
- * updates from the Power Manager without polling (telnet, RS232, etc).
+ * Wraps the communication transport layer to Panamax/Furman Power Conditioner devices which support asynchronous push
+ * messaging via input and output streams.
+ * Such communication transports do not require polling (telnet, RS232, etc) for state updates.
  *
  * see {@link http://resources.corebrands.com/products/M4315-PRO/pdf_M4315-PRO_manual.pdf}
- * for the protocol specs
+ * for the telnet and RS232 streaming specs
  *
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConnection { // TODO: transport
-    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanStreamConnection.class);
+public abstract class PanamaxFurmanStreamTransport implements PanamaxFurmanTransport {
+    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanStreamTransport.class);
 
     private final Set<PanamaxFurmanInformationReceivedListener> informationReceivedListeners = Collections
             .synchronizedSet(new HashSet<>());
@@ -68,7 +69,7 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
     private @Nullable InputStreamReaderThread inputStreamReaderThread;
     private @Nullable BufferedWriter writer;
 
-    public PanamaxFurmanStreamConnection() {
+    public PanamaxFurmanStreamTransport() {
         this.protocolMapper = new TelnetAndRs232ProtocolMapper();
     }
 
