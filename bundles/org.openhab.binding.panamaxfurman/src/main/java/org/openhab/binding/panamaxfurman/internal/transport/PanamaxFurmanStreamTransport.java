@@ -23,7 +23,9 @@ import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -63,6 +65,9 @@ public abstract class PanamaxFurmanStreamTransport implements PanamaxFurmanTrans
             .synchronizedSet(new HashSet<>());
     private final Set<PanamaxFurmanConnectivityListener> connectivityListeners = Collections
             .synchronizedSet(new HashSet<>());
+
+    private static final long AVOID_DUPLICATE_REQUESTS_WITHIN_MILLIS = TimeUnit.SECONDS.toMillis(3);
+    private static final Map<String, Long> REQUEST_LAST_SENT_AT = new ConcurrentHashMap<>();
 
     protected final Object ioMutex = new Object();
     private final ProtocolMapper protocolMapper;
@@ -129,8 +134,19 @@ public abstract class PanamaxFurmanStreamTransport implements PanamaxFurmanTrans
     public boolean requestStatusOf(String channelString) {
         Integer outletNumber = PanamaxFurmanAbstractHandler.getOutletFromChannelUID(channelString);
         PowerManagerChannel channel = PowerManagerChannel.from(channelString);
-        String testToTransmitToThing = protocolMapper.buildQueryString(channel, outletNumber);
-        return sendRequestToDevice(testToTransmitToThing);
+        String textToTransmitToThing = protocolMapper.buildQueryString(channel, outletNumber);
+        if (textToTransmitToThing == null) {
+            return true; // not supported, but still considered a success
+        }
+        if (System.currentTimeMillis() - REQUEST_LAST_SENT_AT.getOrDefault(textToTransmitToThing,
+                0L) < AVOID_DUPLICATE_REQUESTS_WITHIN_MILLIS) {
+            logger.debug("Dropping request of '{}' since it was sent less than {}ms ago", textToTransmitToThing,
+                    AVOID_DUPLICATE_REQUESTS_WITHIN_MILLIS);
+            return true; // for all intents and purposes, the request was sent
+        } else {
+            REQUEST_LAST_SENT_AT.put(textToTransmitToThing, System.currentTimeMillis());
+            return sendRequestToDevice(textToTransmitToThing);
+        }
     }
 
     /**
@@ -164,13 +180,19 @@ public abstract class PanamaxFurmanStreamTransport implements PanamaxFurmanTrans
                     writer.write(command + "\r");
                     writer.flush();
                     isSent = true;
-                    logger.debug("Chars sent to Power Manager @{}: {}", getConnectionName(), command);
+                    logger.debug("sent    : {}    @{}", command, getConnectionName());
+                    onActiveConnection();
                 } catch (IOException e) {
                     onIOError(e);
                 }
             }
         }
         return isSent;
+    }
+
+    private void onActiveConnection() {
+        PanamaxFurmanConnectivityEvent connectivityEvent = new PanamaxFurmanConnectionActiveEvent();
+        connectivityListeners.stream().forEach(cl -> cl.onEvent(connectivityEvent));
     }
 
     private void onIOError(Exception e) {
@@ -277,12 +299,11 @@ public abstract class PanamaxFurmanStreamTransport implements PanamaxFurmanTrans
         }
 
         private void processReceivedData(@Nullable String receivedData) {
-            if (receivedData != null) {
-                logger.debug("Data received from BlueBOLT @{}: {}", getConnectionName(), receivedData);
+            if (receivedData != null && !receivedData.isBlank()) {
+                logger.debug("received: {}    @{}", receivedData, getConnectionName());
 
                 // Data received means we are connected
-                PanamaxFurmanConnectivityEvent connectivityEvent = new PanamaxFurmanConnectionActiveEvent();
-                connectivityListeners.stream().forEach(cl -> cl.onEvent(connectivityEvent));
+                onActiveConnection();
 
                 // Parse the event (if we can) and notify listeners accordingly
                 @Nullable
@@ -309,5 +330,4 @@ public abstract class PanamaxFurmanStreamTransport implements PanamaxFurmanTrans
             }
         }
     }
-
 }

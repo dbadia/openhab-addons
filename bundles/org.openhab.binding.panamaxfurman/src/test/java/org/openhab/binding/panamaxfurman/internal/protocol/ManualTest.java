@@ -24,6 +24,8 @@ public class ManualTest {
             connection.addConnectivityListener(event -> System.out.println("connectivity: " + event));
             // connection.sendRequestToDevice("?OUTLETSTAT");
             connection.requestStatusOf("outlet1#power");
+            connection.requestStatusOf("outlet4#power");
+            connection.requestStatusOf("outlet3#power");
             Thread.sleep(TimeUnit.SECONDS.toMillis(5));
         } catch (Exception e) {
             e.printStackTrace();
