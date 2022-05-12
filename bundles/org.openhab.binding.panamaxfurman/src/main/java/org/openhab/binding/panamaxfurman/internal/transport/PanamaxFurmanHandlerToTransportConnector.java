@@ -13,45 +13,28 @@
 package org.openhab.binding.panamaxfurman.internal.transport;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionListener;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanUpdateListener;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectivityListener;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedListener;
 import org.openhab.core.thing.ChannelUID;
+import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.types.Command;
 
 /**
- * Represent a connection to a remote Power Manager
+ * Connects the {@link ThingHandler} to the underlying Panamax/Furman {@link PanamaxFurmanTransport}
  *
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public interface PanamaxFurmanConnection {
+public interface PanamaxFurmanHandlerToTransportConnector {
+    /**
+     * Add a listener to be notified when a connection is established to the Power Conditioner
+     */
+    public void addConnectivityListener(PanamaxFurmanConnectivityListener listener);
 
     /**
-     * Add an update listener.
+     * Add a listener to be notified when information is received (push) from the the Power Conditioner.
      */
-    public void addUpdateListener(PanamaxFurmanUpdateListener listener);
-
-    /**
-     * Add a disconnection listener
-     */
-    public void addDisconnectionListener(PanamaxFurmanDisconnectionListener listener);
-
-    /**
-     * Attempts to connect to the Power Manager if it is not connected
-     *
-     * @return true if the connection was successful or if it is already connected.
-     */
-    public boolean connect();
-
-    /**
-     * @return true if there is a currently an active connection to the Power Manager
-     */
-    public boolean isConnected();
-
-    /**
-     * Closes the connection and all associated resources
-     */
-    public void close();
+    public void addInformationReceivedListener(PanamaxFurmanInformationReceivedListener listener);
 
     /**
      * Send a query to the Power Manager for the current state of an OH channel
@@ -71,12 +54,17 @@ public interface PanamaxFurmanConnection {
     public boolean sendUpdateCommand(ChannelUID channelUID, Command command);
 
     /**
-     * @return the name of this connection
+     * Closes the connection and all associated resources
      */
-    public String getConnectionName();
+    public void close();
 
     /**
      * Close the connection and all associated resources
      */
     public void closeConnectionAndStreams();
+
+    /**
+     * @return the name of this connection
+     */
+    public String getConnectionName();
 }

@@ -16,11 +16,13 @@ import java.util.regex.Matcher;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionEvent;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionListener;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanStatusUpdateEvent;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanUpdateListener;
-import org.openhab.binding.panamaxfurman.internal.transport.PanamaxFurmanConnection;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectionBrokenEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectionEstablishedEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectivityEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectivityListener;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedListener;
+import org.openhab.binding.panamaxfurman.internal.transport.PanamaxFurmanTransport;
 import org.openhab.core.config.core.Configuration;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
@@ -30,6 +32,7 @@ import org.openhab.core.thing.binding.BaseThingHandler;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
 import org.openhab.core.types.State;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -40,19 +43,21 @@ import org.slf4j.LoggerFactory;
  */
 @NonNullByDefault
 public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
-        implements PanamaxFurmanUpdateListener, PanamaxFurmanDisconnectionListener {
+        implements PanamaxFurmanConnectivityListener, PanamaxFurmanInformationReceivedListener {
 
-    private final PanamaxFurmanConnection connection;
+    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanAbstractHandler.class);
+
+    private final PanamaxFurmanTransport transport;
 
     public PanamaxFurmanAbstractHandler(Thing thing) {
         super(thing);
-        this.connection = createConnection(getConfig());
+        this.transport = createTransport(getConfig());
 
-        this.connection.addUpdateListener(this);
-        this.connection.addDisconnectionListener(this);
+        this.transport.addConnectivityListener(this);
+        this.transport.addInformationReceivedListener(this);
     }
 
-    protected abstract PanamaxFurmanConnection createConnection(Configuration genericConfig);
+    protected abstract PanamaxFurmanTransport createTransport(Configuration genericConfig);
 
     @Override
     public void initialize() {
@@ -62,7 +67,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
         scheduler.execute(() -> {
             // If the power query request has not been sent, the connection to the
             // PM has failed. So update its status to OFFLINE.
-            if (!connection.sendQuery("outlet1#power")) {
+            if (!transport.sendQuery("outlet1#power")) {
                 updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR); // TODO: exception and add
                                                                                           // detail and debug stack vs
                                                                                           // warn
@@ -71,7 +76,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
                 updateStatus(ThingStatus.ONLINE);
                 // Then send a power query for the rest of the outlets
                 for (int i = 2; i < PanamaxFurmanConstants.MAX_DEVICE_OUTLET_COUNT; i++) {
-                    connection.sendQuery("outlet" + i + "#power");
+                    transport.sendQuery("outlet" + i + "#power");
                 }
             }
         });
@@ -96,27 +101,15 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
                                          // (channelUID.getId().contains(POWER_CHANNEL)) {
         if (supportedChannel) {
             if (command == RefreshType.REFRESH) {
-                transmissionSent = connection.sendQuery(channelUID);
+                transmissionSent = transport.sendQuery(channelUID);
             } else {
-                transmissionSent = connection.sendUpdateCommand(channelUID, command);
+                transmissionSent = transport.sendUpdateCommand(channelUID, command);
             }
         }
 
         // If the command is supported and has not been sent, the device is Offline
         if (supportedChannel && !transmissionSent) {
-            onDisconnection(new PanamaxFurmanDisconnectionEvent(connection, new Exception())); // TODO: don't call this
-                                                                                               // right?
-        }
-    }
-
-    /**
-     * Called when a status update is received from the AVR.
-     */
-    @Override
-    public void statusUpdateReceived(PanamaxFurmanStatusUpdateEvent event) {
-        State state = event.getState();
-        if (state != null) {
-            updateState(event.getChannelString(), state);
+            // TODO: anything?
         }
     }
 
@@ -124,19 +117,27 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
      * Called when the AVR is disconnected
      */
     @Override
-    public void onDisconnection(PanamaxFurmanDisconnectionEvent event) {
-        onDisconnection(event.getCause());
+    public void onEvent(PanamaxFurmanConnectivityEvent event) {
+        if (event instanceof PanamaxFurmanConnectionEstablishedEvent) {
+            updateStatus(ThingStatus.ONLINE);
+        } else if (event instanceof PanamaxFurmanConnectionBrokenEvent) {
+            @Nullable
+            String message = ((PanamaxFurmanConnectionBrokenEvent) event).getErrorDetail();
+            updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, message);
+        } else {
+            logger.error("Unhandled connectivity event: " + event);
+        }
     }
 
     /**
-     * Process the AVR disconnection.
+     * Called when a status update is received from the AVR.
      */
-    private void onDisconnection(@Nullable Throwable cause) {
-        String message = null;
-        if (cause != null) {
-            message = cause.getMessage();
+    @Override
+    public void informationReceived(PanamaxFurmanInformationReceivedEvent event) {
+        State state = event.getState();
+        if (state != null) {
+            updateState(event.getChannelString(), state);
         }
-        updateStatus(ThingStatus.OFFLINE, ThingStatusDetail.COMMUNICATION_ERROR, message);
     }
 
     /**
@@ -144,7 +145,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
      */
     @Override
     public void dispose() {
-        connection.closeConnectionAndStreams();
+        transport.closeConnectionAndStreams();
         super.dispose();
     }
 

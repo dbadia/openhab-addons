@@ -12,16 +12,23 @@
  */
 package org.openhab.binding.panamaxfurman.internal.protocol.event;
 
-import java.util.EventListener;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 
 /**
- * To receive status updates from Power Manager device.
+ * Event fired when the connection to the Power Conditioner is broken.
  *
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public interface PanamaxFurmanUpdateListener extends EventListener {
-    public void statusUpdateReceived(PanamaxFurmanStatusUpdateEvent event);
+public class PanamaxFurmanConnectionBrokenEvent implements PanamaxFurmanConnectivityEvent {
+    private final @Nullable String errorDetail;
+
+    public PanamaxFurmanConnectionBrokenEvent(@Nullable String errorDetail) {
+        this.errorDetail = errorDetail;
+    }
+
+    public @Nullable String getErrorDetail() {
+        return errorDetail;
+    }
 }

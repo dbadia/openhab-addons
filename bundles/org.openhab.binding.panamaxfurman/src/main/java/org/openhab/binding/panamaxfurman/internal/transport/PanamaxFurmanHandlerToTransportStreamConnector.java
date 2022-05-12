@@ -21,9 +21,9 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -32,10 +32,11 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.panamaxfurman.internal.PanamaxFurmanAbstractHandler;
 import org.openhab.binding.panamaxfurman.internal.protocol.PowerManagerChannel;
 import org.openhab.binding.panamaxfurman.internal.protocol.ProtocolMapper;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionEvent;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanDisconnectionListener;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanStatusUpdateEvent;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanUpdateListener;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectionBrokenEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectionEstablishedEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanConnectivityListener;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedListener;
 import org.openhab.binding.panamaxfurman.internal.util.Util;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.types.Command;
@@ -53,21 +54,25 @@ import org.slf4j.LoggerFactory;
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConnection {
-    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanStreamConnection.class);
+public abstract class PanamaxFurmanHandlerToTransportStreamConnector
+        implements PanamaxFurmanHandlerToTransportConnector {
+    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanHandlerToTransportStreamConnector.class);
 
-    private final List<PanamaxFurmanUpdateListener> updateListeners = Collections.synchronizedList(new ArrayList<>());
-    private final List<PanamaxFurmanDisconnectionListener> disconnectionListeners = Collections
-            .synchronizedList(new ArrayList<>());
+    private final Set<PanamaxFurmanInformationReceivedListener> informationReceivedListeners = Collections
+            .synchronizedSet(new HashSet<>());
+    private final Set<PanamaxFurmanConnectivityListener> connectivityListeners = Collections
+            .synchronizedSet(new HashSet<>());
 
     protected final Object ioMutex = new Object();
+    private final PanamaxFurmanTransport transport;
     private final ProtocolMapper protocolMapper;
 
     private volatile boolean stopReader = false;
     private @Nullable InputStreamReaderThread inputStreamReaderThread;
     private @Nullable BufferedWriter writer;
 
-    public PanamaxFurmanStreamConnection() {
+    public PanamaxFurmanHandlerToTransportStreamConnector(PanamaxFurmanTransport transport) {
+        this.transport = transport;
         this.protocolMapper = new TelnetAndRs232ProtocolMapper();
     }
 
@@ -90,23 +95,19 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
      * {@inheritDoc}
      */
     @Override
-    public void addUpdateListener(PanamaxFurmanUpdateListener listener) {
-        updateListeners.add(listener);
+    public void addConnectivityListener(PanamaxFurmanConnectivityListener listener) {
+        connectivityListeners.add(listener);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public void addDisconnectionListener(PanamaxFurmanDisconnectionListener listener) {
-        disconnectionListeners.add(listener);
+    public void addInformationReceivedListener(PanamaxFurmanInformationReceivedListener listener) {
+        informationReceivedListeners.add(listener);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public boolean connect() {
+    public void connect() {
         synchronized (ioMutex) {
             if (!isConnected()) {
                 try {
@@ -120,9 +121,9 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
                             new OutputStreamWriter(getOutputStream(), StandardCharsets.US_ASCII));
                 } catch (IOException ioException) {
                     logger.debug("Can't connect to {}. Cause: {}", getConnectionName(), ioException.getMessage());
+                    onIOError(ioException);
                 }
             }
-            return isConnected();
         }
     }
 
@@ -177,13 +178,22 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
         return isSent;
     }
 
+    /**
+     * Must be invoked whenever a communication event takes place which indicates we have a connection with the Power
+     * Conditioner device. Not to be invoked outside of this class
+     */
+    private void onConnected() {
+        synchronized (ioMutex) {
+            PanamaxFurmanConnectionEstablishedEvent connectedEvent = new PanamaxFurmanConnectionEstablishedEvent();
+            connectivityListeners.stream().forEach(ul -> ul.onEvent(connectedEvent));
+        }
+    }
+
     private void onIOError(Exception e) {
         synchronized (ioMutex) {
-            logger.warn("BlueBOLT @{} is disconnected.", getConnectionName(), e);
             close();
-            PanamaxFurmanDisconnectionEvent event = new PanamaxFurmanDisconnectionEvent(
-                    PanamaxFurmanStreamConnection.this, e);
-            disconnectionListeners.stream().forEach(dl -> dl.onDisconnection(event));
+            PanamaxFurmanConnectionBrokenEvent event = new PanamaxFurmanConnectionBrokenEvent(e.getMessage());
+            connectivityListeners.stream().forEach(dl -> dl.onEvent(event));
         }
     }
 
@@ -248,11 +258,14 @@ public abstract class PanamaxFurmanStreamConnection implements PanamaxFurmanConn
 
                     if (receivedData != null) {
                         logger.debug("Data received from BlueBOLT @{}: {}", getConnectionName(), receivedData);
+                        onConnected();
+                        // Try to parse the event and if we can, notify our listeners
                         @Nullable
-                        PanamaxFurmanStatusUpdateEvent event = protocolMapper.parseUpdateIfSupported(receivedData);
-                        if (event != null) {
+                        PanamaxFurmanInformationReceivedEvent infoEvent = protocolMapper
+                                .parseUpdateIfSupported(receivedData);
+                        if (infoEvent != null) {
                             synchronized (ioMutex) {
-                                updateListeners.stream().forEach(ul -> ul.statusUpdateReceived(event));
+                                informationReceivedListeners.stream().forEach(ul -> ul.informationReceived(infoEvent));
                             }
                         }
                     }

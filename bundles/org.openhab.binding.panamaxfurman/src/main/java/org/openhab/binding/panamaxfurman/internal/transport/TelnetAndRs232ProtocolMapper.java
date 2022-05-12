@@ -19,7 +19,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.panamaxfurman.internal.protocol.PowerManagerChannel;
 import org.openhab.binding.panamaxfurman.internal.protocol.ProtocolMapper;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanStatusUpdateEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedEvent;
 import org.openhab.binding.panamaxfurman.internal.util.EvictingQueue;
 import org.openhab.core.library.types.StringType;
 import org.openhab.core.types.State;
@@ -99,7 +99,7 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
      * {@inheritDoc}
      */
     @Override
-    public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdateIfSupported(String data) {
+    public @Nullable PanamaxFurmanInformationReceivedEvent parseUpdateIfSupported(String data) {
         if (RECEIVE_INVALID_PARAMETER.equals(data)) {
             logger.error("Received INVALID_PARAMETER from device, recent commands sent are: {}",
                     recentRequestCommandList);
@@ -116,28 +116,28 @@ public class TelnetAndRs232ProtocolMapper implements ProtocolMapper {
             if (data.trim().split(" ").length > 1) {
                 logger.warn("wasLastBrand was true but model had multiple parts: " + data);
             }
-            return new PanamaxFurmanStatusUpdateEvent(PowerManagerChannel.MODEL, null, stripDollar(data));
+            return new PanamaxFurmanInformationReceivedEvent(PowerManagerChannel.MODEL, null, stripDollar(data));
         } else if (data.startsWith(RECEIVE_FIRMWARE)) {
-            return new PanamaxFurmanStatusUpdateEvent(PowerManagerChannel.FIRMWARE, null,
+            return new PanamaxFurmanInformationReceivedEvent(PowerManagerChannel.FIRMWARE, null,
                     chopHeader(data, RECEIVE_FIRMWARE));
         } else if (data.startsWith(RECEIVE_POWER)) {
             PowerManagerChannel channel = PowerManagerChannel.POWER;
             String[] parts = data.split(" = ");
             State newState = channel.buildState(parts[1]);
-            return new PanamaxFurmanStatusUpdateEvent(channel, parseOutletAfter(parts[0], RECEIVE_POWER), newState);
+            return new PanamaxFurmanInformationReceivedEvent(channel, parseOutletAfter(parts[0], RECEIVE_POWER), newState);
         }
 
         logger.debug("Received data from power manager but it is not supported for update: '{}'", data);
         return null;
     }
 
-    private PanamaxFurmanStatusUpdateEvent handleBrand(String data) {
+    private PanamaxFurmanInformationReceivedEvent handleBrand(String data) {
         // Set to mixed case
         String brandToSet = "Panamax";
         if (data.equals(RECEIVE_BRAND_FURMAN)) {
             brandToSet = "Furman";
         }
-        return new PanamaxFurmanStatusUpdateEvent(PowerManagerChannel.BRAND, null, new StringType(brandToSet));
+        return new PanamaxFurmanInformationReceivedEvent(PowerManagerChannel.BRAND, null, new StringType(brandToSet));
     }
 
     private StringType stripDollar(String data) {

@@ -21,7 +21,7 @@ package org.openhab.binding.panamaxfurman.internal.protocol;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanStatusUpdateEvent;
+import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanInformationReceivedEvent;
 import org.openhab.core.types.State;
 
 /**
@@ -52,11 +52,11 @@ public interface ProtocolMapper {
             State stateToSet);
 
     /**
-     * Translates the update message from the Power Manager into a {@link PanamaxFurmanStatusUpdateEvent} which can be
+     * Translates the update message from the Power Manager into a {@link PanamaxFurmanInformationReceivedEvent} which can be
      * understood by this binding and the OH framework
      *
      * @return object containing the new state as received from the Power Manager. Returns null if the status update
      *         from the Power Manager is not supported by this binding
      */
-    public @Nullable PanamaxFurmanStatusUpdateEvent parseUpdateIfSupported(String data);
+    public @Nullable PanamaxFurmanInformationReceivedEvent parseUpdateIfSupported(String data);
 }

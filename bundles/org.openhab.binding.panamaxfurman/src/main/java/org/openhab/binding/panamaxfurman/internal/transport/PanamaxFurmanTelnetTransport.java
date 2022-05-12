@@ -25,16 +25,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Wraps the communication to a BlueBOLT device via telnet
+ * Wraps the telnet communication layer to a Panamax/Furman Power Conditioner with a BlueBOLT CV1 or CV2 card installed
  *
  * @author Dave Badia - Initial contribution
  */
 @NonNullByDefault
-public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection {
+public class PanamaxFurmanTelnetTransport extends PanamaxFurmanHandlerToTransportStreamConnector {
     private static final int CONNECT_TIMEOUT_MILLIS = 2_000;
     private static final int INFINITE_TIMEOUT = 0;
 
-    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanTelnetConnection.class);
+    private final Logger logger = LoggerFactory.getLogger(PanamaxFurmanTelnetTransport.class);
 
     private final String address;
     private final int port;
@@ -43,7 +43,7 @@ public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection
     private @Nullable InputStream in;
     private @Nullable OutputStream out;
 
-    public PanamaxFurmanTelnetConnection(String address, int port) {
+    public PanamaxFurmanTelnetTransport(String address, int port) {
         this.address = address;
         this.port = port;
     }
@@ -66,10 +66,10 @@ public class PanamaxFurmanTelnetConnection extends PanamaxFurmanStreamConnection
                 this.in = socket.getInputStream();
                 this.out = socket.getOutputStream();
                 this.telnetSocket = socket;
-                logger.debug("Connected to {}", getConnectionName());
+                logger.debug("Connection established to {}", getConnectionName());
             } catch (IOException e) {
                 // should any errors occur, clean everything up
-                closeConnectionAndStreams();
+                onIOError(e);
                 throw e;
             }
         }
