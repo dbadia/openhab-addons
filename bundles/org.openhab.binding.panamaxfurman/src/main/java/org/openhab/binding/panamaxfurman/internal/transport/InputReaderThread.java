@@ -1,5 +1,5 @@
-/**
- * Copyright (c) 2010-2024 Contributors to the openHAB project
+/*
+ * Copyright (c) 2010-2026 Contributors to the openHAB project
  *
  * See the NOTICE file(s) distributed with this work for additional
  * information.
@@ -21,6 +21,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.openhab.binding.panamaxfurman.internal.PanamaxFurmanConstants;
 import org.openhab.binding.panamaxfurman.internal.protocol.event.PanamaxFurmanCommunicationEventListener;
 import org.openhab.binding.panamaxfurman.internal.util.Util;
 import org.slf4j.Logger;
@@ -62,7 +63,7 @@ class InputReaderThread extends Thread {
         this.bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
 
         this.setDaemon(true);
-        this.setName("PanamaxFurmanInputStreamReader-" + connectionName);
+        this.setName("OH-binding-" + PanamaxFurmanConstants.BINDING_ID + "-InputReader-" + connectionName);
         try {
             readerReadySemaphore.acquire();
         } catch (InterruptedException e) {

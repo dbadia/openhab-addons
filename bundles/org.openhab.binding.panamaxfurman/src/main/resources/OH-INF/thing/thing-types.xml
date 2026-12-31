@@ -9,6 +9,7 @@
 		<label>Panamax/Furman Power Conditioner</label>
 		<description>Binding for Panamax/Furman power conditioners which have the BlueBOLT-CV1 or BlueBOLT-CV2 interface card
 			installed.</description>
+		<semantic-equipment-tag>PowerOutlet</semantic-equipment-tag>
 
 		<channel-groups>
 			<channel-group typeId="outletControls" id="outlet-1">
@@ -70,6 +71,10 @@
 		<item-type>Switch</item-type>
 		<label>Power</label>
 		<description>Power ON/OFF the Outlet</description>
+		<tags>
+			<point>Switch</point>
+			<property>Power</property>
+		</tags>
 	</channel-type>
 
 </thing:thing-descriptions>
