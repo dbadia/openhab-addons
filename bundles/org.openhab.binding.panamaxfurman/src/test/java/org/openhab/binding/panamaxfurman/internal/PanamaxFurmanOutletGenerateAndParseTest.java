@@ -25,7 +25,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 public class PanamaxFurmanOutletGenerateAndParseTest {
 
     @ParameterizedTest
-    @CsvSource(value = { "1,outlet1#power", "null, ignored" }, nullValues = { "null" })
+    @CsvSource(value = { "1,outlet-1#power", "null, ignored" }, nullValues = { "null" })
     public void testParse(Integer expected, String channelUID) {
         Integer result = PanamaxFurmanAbstractHandler.getOutletFromChannelUID(channelUID);
         assertEquals(expected, result);

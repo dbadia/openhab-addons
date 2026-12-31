@@ -100,7 +100,7 @@ public abstract class PanamaxFurmanAbstractHandler extends BaseThingHandler
             }
             // Query the state every 5 minutes. This will also attempt to reconnect if the device was unreachable
             // A request for outlet 1 will return status for all outlets
-            backgroundJob = scheduler.scheduleWithFixedDelay(() -> requestStatusOf("outlet1#power"), 0,
+            backgroundJob = scheduler.scheduleWithFixedDelay(() -> requestStatusOf("outlet-1#power"), 0,
                     pollInterval().duration(), pollInterval().unit());
         } catch (Exception e) {
             logger.error("Caught exception during handler initialize.  Please raise a Github issue.", e);

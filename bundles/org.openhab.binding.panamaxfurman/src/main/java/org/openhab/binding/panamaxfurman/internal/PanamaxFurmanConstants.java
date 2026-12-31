@@ -37,13 +37,13 @@ public class PanamaxFurmanConstants {
             POWERCONDITIONER_THING_ID_FROM_XML);
 
     // List of all Channel names
-    // outlet1#power
+    // outlet-1#power
     public static final String POWER_CHANNEL = "power";
 
     // Misc
     public static final int MAX_DEVICE_OUTLET_COUNT = 8;
 
-    public static final String GROUP_CHANNEL_PATTERN = "outlet%s#%s";
+    public static final String GROUP_CHANNEL_PATTERN = "outlet-%s#%s";
     public static final Pattern GROUP_CHANNEL_OUTLET_PATTERN = Pattern
-            .compile("outlet([1-" + MAX_DEVICE_OUTLET_COUNT + "])#.*");
+            .compile("outlet-([1-" + MAX_DEVICE_OUTLET_COUNT + "])#.*");
 }

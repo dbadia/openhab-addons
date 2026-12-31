@@ -28,7 +28,7 @@ public class PowerConditionerChannelTest {
      *
      */
     @ParameterizedTest
-    @CsvSource({ "POWER, outlet3#power" })
+    @CsvSource({ "POWER, outlet-3#power" })
     public void testParse(String expected, String channelString) {
         PowerConditionerChannel result = PowerConditionerChannel.from(channelString);
         assertEquals(expected, result.toString());
